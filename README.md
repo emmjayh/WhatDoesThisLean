@@ -325,7 +325,7 @@ Exact same parameters/seeds as `adversarial_sim.py`, replacing `C` with
 | Sabotage reset, `ε=0.3,1e-4,1e-8` | `C` diverges `~ log(1/ε)` | **`C_anchored = 0`**; signed `-4.84, -37.0, -74.0` (static ceiling is zero) |
 | Sabotage reset, **moving** ring (nonzero ceiling) | `C` diverges | ratio `0.4979` at `ε=1e-4,1e-8` (≤0.5); `ε=0.3` gives `0.5031` because **11.49%** of sabotage steps still satisfy `KL(E_s‖B) < KL(E_s‖E_{s-τ})` and score mean work `0.00851`, not because of window alignment; signed `-28.9, -64.8` |
 | i.i.d. noise, `τ=1..12` | ratchet positive | `C_anchored=0` for `τ≤4`; positive for `τ≥5`; `C_signed` stays negative through `τ=9`, turning positive at `τ=10` |
-| Blind oscillator (uniform/garbage, zero input) | blind agent can score on noise | **positive from `τ=6`**: `1.303, 3.733, 7.068` at `τ=6,7,8`; needs a marginal/uniform baseline to block |
+| Blind oscillator (uniform/garbage, zero input) | blind agent can score on noise | **positive from `τ=6`**: `1.303, 3.733, 7.068` at `τ=6,7,8`; blocked by v3’s reference term (see below) |
 | Divergence swap | thermostat premium `2^p-1` | **thermostat `C=0` for every divergence**; optimal tracker slopes `1.98–2.00` (`p=1`), `2.94–2.99` (`p=2`), `4.99` (`p=4`) |
 
 **Window normalization.** `C` in these tables is the trapezoidal integral over
@@ -340,7 +340,7 @@ Full tables: `simulation/ADVERSARIAL_V2.md`, `simulation/adversarial_v2/`.
 
 **Honest scope.** The anchored functional closes the thermostat and
 sabotage-reset attacks, but not every adversarial baseline: the blind oscillator
-below still scores, which is why a v3 needs a marginal/uniform term.  Nor does
+still scores under v2, which is why v3 adds a marginal/uniform term.  Nor does
 the anchored functional make `τ³` a KL-specific law. The exponent is
 the homogeneity of the chosen divergence: `τ^(p+1)` for a divergence behaving
 like `δ^p`. KL is the `p = 2` member and supplies the Pinsker/Landauer anchor
@@ -360,9 +360,52 @@ zero sensory input that alternates between the uniform prior `U` and a garbage
 spike every `τ` steps scores `KL(E_s‖E_{s-τ}) - KL(E_s‖U) > 0` on the `U` blocks
 once the ceiling exceeds `KL(E_s‖U)`. On this ring `KL(E_s‖U) ≈ 1.424`, so the
 blind oscillator starts scoring at `τ=6` (`C ≈ 1.303`), earlier than the
-Dirichlet crossing; see `simulation/ADVERSARIAL_V2.md`. A v3 functional should
-therefore add the stationary marginal/uniform baseline `KL(E_s‖U)` as a third
-term in the `min` (not only the one-lag reality ceiling) to block this.
+Dirichlet crossing; see `simulation/ADVERSARIAL_V2.md`. The v3 functional in
+`V3.lean` does exactly this: adding the stationary marginal/uniform baseline to
+the `min` blocks the oscillator and leaves v2 unchanged inside the coherence
+time.
+
+## v3 reference-anchored functional (`V3.lean`)
+
+The v3 anchor adds a fixed reference model `Ebar` — the stationary marginal, or
+the uniform prior `U` on the symmetric ring — to the `min`:
+
+```
+v3Anchor = min (KL(E_s ‖ E_{s-τ})) (KL(E_s ‖ Ebar))
+v3Work   = min v3Anchor (KL(E_s ‖ M_{s-τ})) - KL(E_s ‖ M_s)
+```
+
+Proved:
+
+| Theorem | Meaning |
+|---|---|
+| `v3Work_le_anchoredWork`, `v3Consciousness_le_anchoredConsciousness` | adding the reference term can only lower work |
+| `v3Work_le_reference`, `v3Consciousness_le_referenceBaseline` | the fixed-reference baseline caps v3 |
+| `v3Work_eq_anchored_of_coherence`, `v3Consciousness_eq_anchored_of_coherence` | if the one-lag ceiling is below the reference error on the window, v3 = v2 **exactly**, inheriting the local cubic law |
+| `v3Work_zero_of_reference_or_bad` | a step is zero if the model is the reference **or** its post-update error is at least the v3 anchor (the garbage-spike case) |
+| `v3_blind_oscillator_zero` | a window where every step is reference-or-garbage has zero v3 consciousness (the full alternating schedule) |
+| `v3_blind_reference_zero` | if the model equals the reference on every step, v3 consciousness is zero (the `U`-block case) |
+| `signedV3_blind_reference_nonpos` | the signed diagnostic at a reference step is nonpositive |
+| `v3_rock_zero`, `v3_zero_lag_zero`, `v3_static_world_zero` | inherited vanishing invariants |
+
+On the benchmark’s alternating `U`/garbage schedule, `v3_blind_oscillator_zero`
+applies directly; `v3_blind_reference_zero` is the `U`-only special case.  The
+signed diagnostic is `signedV3Work` / `signedV3Consciousness`: it removes the
+`max(0, ·)` clamp and is the statistic used in the benchmark.
+
+**Benchmark** (`simulation/adversarial_v3_sim.py`,
+`simulation/ADVERSARIAL_V3.md`):
+
+* The deterministic blind oscillator is **zero at every `τ=1..12`** (max
+  per-step work exactly `0`).
+* For i.i.d. Dirichlet draws, the **signed** v3 expectation is negative at every
+  `τ` (`-1.937` at `τ=1` through `-6.908` at `τ=12`).  The reference error is
+  `1.42378` and the i.i.d. floor is `1.99087`, so `1.424 - 1.991 = -0.567 < 0`
+  before the ceiling is applied.  The clamped `C_v3` still has rare positive
+  spikes (`6.8%` of steps at `τ=6`), so the signed diagnostic is retained.
+* With an optimal tracker, v3 equals v2 identically through `τ=5`; the local
+  log-log slope is `2.9833`.  It departs at `τ=6`, when the one-lag ceiling
+  `1.85696` exceeds `KL(E_s‖U) = 1.42378`.
 
 ## Interim cap variant (`V2.lean`, superseded)
 
@@ -418,7 +461,7 @@ functional is in `Anchored.lean`.
 ## Verification
 
 Zero `sorry`, zero custom axioms, no silenced linter/typeclass errors.
-**91 headline theorems** are audited.
+**104 headline theorems** are audited.
 
 ```bash
 # Axiom audit on every headline theorem
@@ -520,5 +563,6 @@ LagConsciousness/
 ├── Adversarial.lean -- perfect-predictor and sabotage-reset corollaries
 ├── MultiAgent.lean  -- shared-environment Zeno rule and mutual echo chamber
 ├── V2.lean          -- interim prior/churn/cap variant (superseded, twitch-vulnerable)
-└── Anchored.lean    -- reality-anchored v2 functional and adversarial closure
+├── Anchored.lean    -- reality-anchored v2 functional and adversarial closure
+└── V3.lean          -- reference-anchored v3, blind-oscillator closure, coherence reduction
 ```

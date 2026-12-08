@@ -18,6 +18,7 @@ public import LagConsciousness.Adversarial
 public import LagConsciousness.MultiAgent
 public import LagConsciousness.V2
 public import LagConsciousness.Anchored
+public import LagConsciousness.V3
 
 /-!
 # Lag-as-Consciousness
@@ -34,4 +35,8 @@ model with a non-stationary external environment over a temporal lag `τ`.
 * `Bounds.lean`: the quantitative drift lower bound `C ≥ 2 k ε²`.
 * `Continuous.lean`: the continuous-time lift and the cubic scaling law
   `C ≥ k v² τ³ / 2`.
+* `Anchored.lean`: the reality-anchored v2 functional and its sabotage/
+  thermostat theorems.
+* `V3.lean`: the reference-anchored v3 functional, which closes the blind
+  oscillator and reduces to v2 inside the coherence time.
 -/

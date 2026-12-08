@@ -113,3 +113,17 @@ Every headline theorem should depend only on Lean/Mathlib's standard axioms
 #print axioms LagConsciousness.continuous_predictiveAnchored_diffusion_floor
 #print axioms LagConsciousness.signedAnchored_thermostat_nonpos
 #print axioms LagConsciousness.signedAnchored_optimal_eq
+
+#print axioms LagConsciousness.v3Work_le_anchoredWork
+#print axioms LagConsciousness.v3Consciousness_le_anchoredConsciousness
+#print axioms LagConsciousness.v3Work_le_reference
+#print axioms LagConsciousness.v3Consciousness_le_referenceBaseline
+#print axioms LagConsciousness.v3Work_eq_anchored_of_coherence
+#print axioms LagConsciousness.v3Consciousness_eq_anchored_of_coherence
+#print axioms LagConsciousness.v3Work_zero_of_reference_or_bad
+#print axioms LagConsciousness.v3_blind_oscillator_zero
+#print axioms LagConsciousness.v3_blind_reference_zero
+#print axioms LagConsciousness.signedV3_blind_reference_nonpos
+#print axioms LagConsciousness.v3_rock_zero
+#print axioms LagConsciousness.v3_zero_lag_zero
+#print axioms LagConsciousness.v3_static_world_zero
