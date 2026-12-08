@@ -8,14 +8,14 @@ module
 public import LagConsciousness.Dynamics
 
 /-!
-# A v2 functional that survives the adversarial attacks
+# An interim cap functional (superseded by `Anchored.lean`)
 
 `Adversarial.lean` shows that the original self-referenced drop
 `klDiv (E s) (M (s - τ)) - klDiv (E s) (M s)` is vulnerable to a
 **sabotage reset**: an agent can deliberately hold a terrible model `Mbad` at
 `s - 1`, reset to reality at `s`, and bank the full gap `klDiv (E s) Mbad`.
 
-This file defines a v2 work functional with the two surgical changes:
+This file defines an interim v2 work functional with two surgical changes:
 
 1. **Exogenous baseline + path churn.**  Improvement is measured relative to a
    fixed prior `π` (the uninformed/static model), and the information cost of
@@ -28,10 +28,23 @@ This file defines a v2 work functional with the two surgical changes:
 The update is also gated by `M s ≠ M (s - 1)` and `τ > 0`, preserving the
 frozen-rock and zero-lag vanishing invariants.
 
-The key adversarial result is `v2_sabotage_cannot_reach_any_bound`: every agent's
-v2 consciousness is bounded by `k * κ * (τ + 1)`, independent of how bad a model
-it held one step earlier.  The old attack's "reach any bound below
+The key bounded-sabotage result is `v2_sabotage_cannot_reach_any_bound`: every
+agent's v2 consciousness is bounded by `k * κ * (τ + 1)`, independent of how bad
+a model it held one step earlier.  The old attack's "reach any bound below
 `klDiv (E t) Mbad`" is therefore impossible.
+
+**Static-world twitch (why this variant is not final).**  In a static world
+`E s = E 0`, take a prior `π` far from `E 0` and let `M s` oscillate by a tiny
+`δ` around `E 0`.  Then `M s ≠ M (s - 1)`, the post-update error is `O(δ²) ≤ κ`,
+and the churn is also `O(δ²)`, so `v2Work` is close to the full cap `κ` on every
+step even though the world does not move and the model predicts nothing.
+Consequently `v2_static_world_vanishes` needs the converged-model hypothesis
+`∀ s, M s = E 0`; it is not an unconditional static-world theorem.  The final
+reality-anchored functional closes this exploit unconditionally
+(`anchored_static_world_zero` in `Anchored.lean`), because its `min` contains the
+zero reality-vs-itself term `klDiv (E s) (E (s - τ))` when `E` is constant.
+This file is retained as a documented intermediate design, not as the
+recommended definition.
 -/
 
 @[expose] public section
@@ -143,7 +156,11 @@ theorem v2_zero_lag_collapse {Ω : Type*} [MeasurableSpace Ω]
     simp [v2Work, hτ]
   simp [v2ActiveConsciousness, hzero]
 
-/-- A converged (hence frozen) model in a static world has zero v2 consciousness. -/
+/-- A converged (hence frozen) model in a static world has zero v2 consciousness.
+The `hconv` hypothesis is essential: without it, a model that twitches by a tiny
+`δ` around `E 0` stays under the cap while paying only `O(δ²)` churn, so the
+static-world twitch described in the module header can collect nearly the full
+cap.  The unconditional static-world theorem is `anchored_static_world_zero`. -/
 theorem v2_static_world_vanishes {Ω : Type*} [MeasurableSpace Ω]
     (a : Agent Ω) (e : Environment Ω) (π : Measure Ω) (κ : ℝ≥0∞) (t : ℕ)
     (_hstat : ∀ s, e.E s = e.E 0) (hconv : ∀ s, a.M s = e.E 0) :

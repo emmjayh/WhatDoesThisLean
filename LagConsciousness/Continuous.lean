@@ -18,7 +18,8 @@ interval `[t - τ, t]`.  Sums over `Finset.Icc` are replaced by Lebesgue integra
 same net divergence reduction as in `Dynamics.lean`.
 
 The main quantitative result is `continuous_cubic_scaling`: if an optimal causal
-tracker faces an environment drifting at total-variation speed `v`, then
+tracker faces an environment drifting at unnormalized `etvDist` speed `v`
+(twice the usual `[0,1]`-valued total-variation speed), then
 
 `C(t, τ) ≥ k * v² * τ³ / 2`.
 
@@ -152,8 +153,10 @@ theorem continuous_tracker_divergenceReduction {Ω : Type*} [MeasurableSpace Ω]
   simp [continuousDivergenceReduction, hbefore, hpost]
 
 /-- **Cubic scaling law.** Suppose an optimal causal tracker (`M s = E s`) faces
-an environment whose total-variation distance across the lag is at least
-`v * τ` everywhere in the specious present.  Then Pinsker's inequality gives
+an environment whose unnormalized `etvDist` distance across the lag is at least
+`v * τ` everywhere in the specious present.  Here `v` is twice the normalized
+`[0,1]`-valued TV speed used in `Bounds.lean`; the two conventions differ by the
+factor `2` in `etvDist = 2 * sup_A |μ A - ν A|`.  Then Pinsker's inequality gives
 instantaneous KL divergence at least `(v τ)² / 2`; integrating over the window of
 length `τ` and multiplying by `k` yields the cubic lower bound
 

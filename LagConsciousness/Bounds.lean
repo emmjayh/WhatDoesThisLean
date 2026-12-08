@@ -19,7 +19,9 @@ consciousness at the current instant.
 Mathlib's `tvDist` is the unnormalized `L¹` total variation (`2 * sup_A |μ A - ν A|`).
 Accordingly the hypothesis below is `2 ε ≤ tvDist`, i.e. `ε` is the usual
 `[0,1]`-valued total variation distance.  The sharp Pinsker bound
-`tvDist² ≤ 2 klDiv` then gives `2 ε² ≤ klDiv`.
+`tvDist² ≤ 2 klDiv` then gives `2 ε² ≤ klDiv`.  `Continuous.lean` instead states
+its drift hypothesis directly in unnormalized `etvDist` units, so its speed `v`
+corresponds to a normalized-drift distance `2 ε = v τ` across one lag.
 -/
 
 @[expose] public section

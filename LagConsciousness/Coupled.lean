@@ -27,9 +27,11 @@ The causal indexing is explicit: the back-action at time `t` uses
 optimal tracker `M(s) = E(s)`, the coupling becomes
 `E_{t+1} = (1 - α) • T(E_t) + α • E_{t-τ}`.
 
-The main results are the `α = 1` dichotomy (total freeze for full history,
-periodic echo orbit after the lag), the convex total-variation drift bound,
-and the zero-lag suppression theorem, which is an **equality**.
+The main results are the `α = 1` boundary freeze for full history (the
+full-history hypothesis forces `E_0 = ... = E_τ` through `ℕ`-truncated
+subtraction), the after-lag period-`τ + 1` echo orbit, the convex
+total-variation drift bound, and the zero-lag suppression theorem, which is an
+**equality**.
 -/
 
 @[expose] public section
@@ -183,10 +185,34 @@ theorem zeno_zero_lag_suppression {Ω : Type*} [MeasurableSpace Ω]
   exact etvDist_smul_add_smul_self (1 - α) α (tsub_add_cancel_of_le hα)
     (T (e.E t)) (e.E t)
 
-/-! ## The `α = 1` dichotomy -/
+/-! ## The `α = 1` boundary freeze and after-lag echo -/
 
-/-- **Total Zeno freeze.**  Full-history coupling at `α = 1` with an optimal
-tracker collapses the entire environment to `E_0`, and consciousness vanishes. -/
+/-- Full-history `α = 1` coupling forces a constant initial lag window.  For
+`t ≤ τ`, the back-action reads `E_{t+1} = M (t - τ) = E_0` because `t - τ`
+truncates to `0` in `ℕ`; hence `E_0 = E_1 = ... = E_τ`.  This is the boundary
+condition behind `zeno_alpha_one_freeze`, and it is *not* implied by
+`IsZenoCoupledAfterLag`. -/
+theorem zeno_alpha_one_initial_constant {Ω : Type*} [MeasurableSpace Ω]
+    (a : Agent Ω) (e : Environment Ω) (T : Measure Ω → Measure Ω)
+    (hcoup : IsZenoCoupled 1 T a e)
+    (htrack : ∀ s, a.M s = e.E s) :
+    ∀ t ≤ a.τ, e.E t = e.E 0 := by
+  intro t ht
+  induction t with
+  | zero => rfl
+  | succ n _ih =>
+      have hc := hcoup n
+      rw [zeno_alpha_one, htrack (n - a.τ)] at hc
+      rw [hc, Nat.sub_eq_zero_of_le (by omega : n ≤ a.τ)]
+
+/-- **Boundary freeze under full history.**  Given the constant initial segment
+forced by `zeno_alpha_one_initial_constant`, full-history `α = 1` coupling with
+an optimal tracker keeps the environment at `E_0`, so consciousness vanishes.
+This is a boundary-condition collapse, not a generic dynamical freeze: after the
+lag, a non-constant initial history echoes with period `τ + 1`
+(`zeno_alpha_one_periodic`) and sustains positive consciousness at return times
+(`zeno_alpha_one_echo_positive`).  The genuine fixed-point case is `τ = 0`
+(`zeno_alpha_one_zero_lag`). -/
 theorem zeno_alpha_one_freeze {Ω : Type*} [MeasurableSpace Ω]
     (a : Agent Ω) (e : Environment Ω) (T : Measure Ω → Measure Ω)
     (hcoup : IsZenoCoupled 1 T a e)
@@ -206,7 +232,9 @@ theorem zeno_alpha_one_freeze {Ω : Type*} [MeasurableSpace Ω]
   refine ⟨hE, fun t => ?_⟩
   exact static_world_active_vanishes a e t hE (fun s => by rw [htrack s, hE s])
 
-/-- Zero-lag specialization of the full Zeno freeze. -/
+/-- **Genuine zero-lag fixed point.**  At `τ = 0`, tail coupling is full
+coupling but there is no truncated initial window: `E_{t+1} = E_t`, so the
+collapse to `E_0` is a true fixed point rather than a `ℕ`-truncation artifact. -/
 theorem zeno_alpha_one_zero_lag {Ω : Type*} [MeasurableSpace Ω]
     (a : Agent Ω) (e : Environment Ω) (T : Measure Ω → Measure Ω)
     (hcoup : IsZenoCoupledAfterLag 1 T a e)

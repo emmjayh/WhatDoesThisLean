@@ -201,8 +201,9 @@ theorem anchored_static_world_zero {Ω : Type*} [MeasurableSpace Ω]
 
 /-! ## Anti-exploit theorems -/
 
-/-- **Sabotage immunity.**  Every agent is bounded by the one-lag nowcaster
-ceiling, independent of any deliberately bad model. -/
+/-- **Ceiling bound (sabotage cap).**  Every agent is bounded by the one-lag
+nowcaster ceiling, independent of any deliberately bad model.  This is a cap on
+banked work, not a zero-work guarantee; see the blind-oscillator diagnostic. -/
 theorem anchored_le_optimal_ceiling {Ω : Type*} [MeasurableSpace Ω]
     (a : Agent Ω) (e : Environment Ω) (t : ℕ) :
     anchoredConsciousness a e t ≤ anchoredOptimalBaseline a e t := by
@@ -210,7 +211,7 @@ theorem anchored_le_optimal_ceiling {Ω : Type*} [MeasurableSpace Ω]
   gcongr
   exact le_trans tsub_le_self (min_le_left _ _)
 
-/-- Continuous sabotage immunity. -/
+/-- Continuous ceiling bound. -/
 theorem continuous_anchored_le_optimal_ceiling {Ω : Type*} [MeasurableSpace Ω]
     (a : ContinuousAgent Ω) (e : ContinuousEnvironment Ω) (t : ℝ) :
     continuousAnchoredConsciousness a e t ≤
@@ -261,7 +262,9 @@ theorem anchored_monotone_in_accuracy {Ω : Type*} [MeasurableSpace Ω]
     _ ≤ klDiv (e.E s) (e.E (s - a₁.τ)) - klDiv (e.E s) (a₁.M s) :=
           tsub_le_tsub_left (hacc s hs) _
 
-/-- The capture ratio is at most one, under a non-degenerate denominator. -/
+/-- The capture ratio is at most one, under a nonzero finite denominator
+(`h0`, `htop`).  Finiteness is not cosmetic: in `ℝ≥0∞`, `⊤ / ⊤ = 0`, so an
+optimal tracker with an infinite baseline would receive `ρ = 0`, not `1`. -/
 theorem captureRatio_le_one {Ω : Type*} [MeasurableSpace Ω]
     (a : Agent Ω) (e : Environment Ω) (t : ℕ)
     (h0 : anchoredOptimalBaseline a e t ≠ 0)
@@ -307,7 +310,9 @@ theorem predictiveAnchored_le_ceiling {Ω : Type*} [MeasurableSpace Ω]
 /-- Continuous predictive diffusion floor.  Both the reality-prediction and the
 model-prediction branches must have unnormalized TV residual squared at least
 `D * τ`; then each contributes at least `D * τ / 2` nats, and the tracker
-integrates to `k * D * τ² / 2`. -/
+integrates to `k * D * τ² / 2`.  Both TV hypotheses are necessary: the predictor
+term is capped by `min`, so bounding only the environmental branch does not bound
+the minimum. -/
 theorem continuous_predictiveAnchored_diffusion_floor {Ω : Type*} [MeasurableSpace Ω]
     (F : Measure Ω → Measure Ω) [PreservesProbability F]
     (a : ContinuousAgent Ω) (e : ContinuousEnvironment Ω) (t : ℝ) (D : ℝ≥0∞)

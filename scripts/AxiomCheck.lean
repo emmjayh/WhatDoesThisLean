@@ -43,6 +43,7 @@ Every headline theorem should depend only on Lean/Mathlib's standard axioms
 
 #print axioms LagConsciousness.zenoStep_isProbabilityMeasure
 #print axioms LagConsciousness.zeno_alpha_zero
+#print axioms LagConsciousness.zeno_alpha_one_initial_constant
 #print axioms LagConsciousness.zeno_alpha_one_freeze
 #print axioms LagConsciousness.zeno_alpha_one_zero_lag
 #print axioms LagConsciousness.zeno_alpha_one_periodic

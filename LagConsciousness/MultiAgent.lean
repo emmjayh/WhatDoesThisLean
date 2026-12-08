@@ -28,10 +28,11 @@ After the initial lag window,
 E^A_{t+1} = M^B(t - τ_B),    E^B_{t+1} = M^A(t - τ_A).
 ```
 
-For optimal trackers this has period `τ_A + τ_B + 2` (the simulation confirms
-this for every tested pair), while a constant common initial state collapses to
-a fixed point.  The period theorem is restricted to `s ≥ t₀` so asymmetric lags
-do not unwind into the uncoupled initial history.
+For optimal trackers this has *a* period `τ_A + τ_B + 2` (the simulation detects
+it for every tested pair; the theorem does not assert minimality), while a
+constant common initial state collapses to a fixed point.  The period theorem is
+restricted to `s ≥ t₀` so asymmetric lags do not unwind into the uncoupled
+initial history.
 -/
 
 @[expose] public section
@@ -307,7 +308,10 @@ theorem mutual_echo_common_init_freeze {Ω : Type*} [MeasurableSpace Ω]
 
 /-- **Echo period.**  Mutual echo from `t₀` has period `τ_A + τ_B + 2` for all
 `s ≥ t₀`, for optimal trackers.  Restricting to `s ≥ t₀` prevents asymmetric
-lags from unwinding into the uncoupled initial history. -/
+lags from unwinding into the uncoupled initial history.  This proves that
+`τ_A + τ_B + 2` is *a* period, not that it is the minimal period: constant
+initial histories have minimal period `1`, and symmetric histories can have
+proper divisors.  A minimal-period claim would need a non-degeneracy hypothesis. -/
 theorem mutual_echo_period {Ω : Type*} [MeasurableSpace Ω]
     (t₀ : ℕ) (a b : Agent Ω) (eA eB : Environment Ω)
     (h : IsMutualEchoFrom t₀ a b eA eB)

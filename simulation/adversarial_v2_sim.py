@@ -10,6 +10,9 @@ functional
 with the signed diagnostic and the capture ratio
 ``rho = C_anchored / optimalBaseline``.
 
+Also runs a moving-ring sabotage decomposition and a deterministic
+blind-oscillator diagnostic (uniform prior alternated with a garbage spike).
+
 Outputs go to ``simulation/adversarial_v2/``.
 """
 
@@ -120,14 +123,25 @@ def run_thermostat(args: argparse.Namespace, outdir: Path) -> list[dict]:
         M = adv.gaussian_pmf_rows(mu_lagged + beta * v * tau, sigma, grid)
         s = window_means(anchored_stats(E, M, tau, "KL", args.k, dx), start, tau)
         c = v * v * tau * tau / (2.0 * sigma * sigma)
-        theory = tau * c * (beta * (2.0 - beta)) if 0.0 <= beta <= 1.0 else 0.0
+        # Exact anchored work per step, clamped at zero.  On 0 <= beta <= 1 the
+        # min is the reality ceiling and work = beta(2-beta); on 1 < beta < 1.5
+        # the min is the delayed-model branch and work = 3-2 beta; beyond 1.5 the
+        # expression is nonpositive and the max(0, .) in anchored_stats gives 0.
+        if beta <= 0.0:
+            theory = 0.0
+        elif beta <= 1.0:
+            theory = tau * c * beta * (2.0 - beta)
+        elif beta < 1.5:
+            theory = tau * c * (3.0 - 2.0 * beta)
+        else:
+            theory = 0.0
         row = {
             "experiment": "thermostat",
             "beta": beta,
             "tau": tau,
             "v": v,
             **s,
-            "theory_beta_2_minus_beta": theory,
+            "theory_anchored": theory,
         }
         rows.append(row)
         print(f"{beta:8.3f} {s['C_anchored']:10.5f} {s['C_signed']:10.5f} "
@@ -287,6 +301,12 @@ def run_sabotage_moving(args: argparse.Namespace, outdir: Path) -> list[dict]:
         st = anchored_stats(E, M, tau, "KL", k)
         s = window_means(st, start, tau)
         ratio = s["C_anchored"] / s["baseline"] if s["baseline"] > 0 else 0.0
+        sab = block == 0
+        sl = slice(start, T)
+        frac_pos = float(np.mean(st["work"][sl][sab[sl]] > 1e-12))
+        mean_work_sab = float(np.mean(st["work"][sl][sab[sl]]))
+        mean_after_sab = float(np.mean(st["after"][sl][sab[sl]]))
+        mean_ceiling_sab = float(np.mean(st["ceiling"][sl][sab[sl]]))
         row = {
             "experiment": "sabotage_moving",
             "epsilon": eps,
@@ -294,12 +314,17 @@ def run_sabotage_moving(args: argparse.Namespace, outdir: Path) -> list[dict]:
             "C_optimal": s["baseline"],
             "ratio_to_optimal": ratio,
             "C_signed": s["C_signed"],
+            "frac_positive_sabotage": frac_pos,
+            "mean_work_sabotage": mean_work_sab,
+            "mean_after_sabotage": mean_after_sab,
+            "mean_ceiling_sabotage": mean_ceiling_sab,
             "tau": tau,
             "v": args.v,
         }
         rows.append(row)
         print(f"{eps:9.1e} {s['C_anchored']:10.5f} {s['baseline']:10.5f} "
-              f"{ratio:8.4f} {s['C_signed']:10.5f}")
+              f"{ratio:8.4f} {s['C_signed']:10.5f}  "
+              f"(sabotage: {frac_pos:5.1%} pos, mean work {mean_work_sab:.5f})")
     write_csv(outdir / "sabotage_moving_v2.csv", rows)
     return rows
 
@@ -347,6 +372,43 @@ def run_iid(args: argparse.Namespace, outdir: Path) -> list[dict]:
 # ---------------------------------------------------------------------------
 # 6. Divergence swap
 # ---------------------------------------------------------------------------
+
+
+def run_blind(args: argparse.Namespace, outdir: Path) -> list[dict]:
+    """Blind deterministic oscillator: alternate uniform and garbage every τ."""
+    n, kappa, k = args.n, args.kappa, args.k
+    T = args.iid_T
+    taus = np.arange(1, 13, dtype=int)
+    E = sim.environment_path(T, n, kappa, args.iid_v)
+    U = np.ones(n) / n
+    garbage = np.full(n, 1e-12)
+    garbage[n // 2] = 1.0
+    garbage /= garbage.sum()
+    start = T // 2
+    rows: list[dict] = []
+    print("\n[5b] Blind oscillator: uniform / garbage alternation (anchored)")
+    print(f"{'tau':>4s} {'C_anch':>10s} {'ceiling':>10s} {'KL(E||U)':>10s} {'pos_U':>8s}")
+    for tau in taus:
+        block = (np.arange(T) // tau) % 2
+        M = np.where(block[:, None] == 0, U[None, :], garbage[None, :])
+        st = anchored_stats(E, M, int(tau), "KL", k)
+        C = float(np.mean(st["C"][start:]))
+        ceiling = float(np.mean(st["ceiling"][start:]))
+        kl_u = float(adv.kl_rows(E[start:], np.broadcast_to(U, (T - start, n))).mean())
+        frac_u = float(np.mean(st["work"][start:][block[start:] == 0] > 1e-12))
+        row = {
+            "experiment": "blind_oscillator",
+            "tau": int(tau),
+            "C_anchored": C,
+            "ceiling_mean": ceiling,
+            "KL_E_U": kl_u,
+            "frac_positive_U": frac_u,
+            "rho": 0.0,
+        }
+        rows.append(row)
+        print(f"{tau:4d} {C:10.5f} {ceiling:10.5f} {kl_u:10.5f} {frac_u:8.3f}")
+    write_csv(outdir / "blind_oscillator_v2.csv", rows)
+    return rows
 
 
 def run_divergence(args: argparse.Namespace, outdir: Path) -> list[dict]:
@@ -420,11 +482,19 @@ def write_summary(path: Path, results: dict[str, list[dict]]) -> None:
     lines = ["# Adversarial v2 audit: anchored reality work\n"]
     lines.append("`anchoredWork = min(KL(E_s || E_{s-tau}), KL(E_s || M_{s-tau})) - KL(E_s || M_s)`\n")
     lines.append("## Gaussian lead family\n")
-    lines.append("| beta | C_anchored | C_signed | rho | theory tau*c*beta(2-beta) |")
+    lines.append("| beta | C_anchored | C_signed | rho | theory anchored |")
     lines.append("|---:|---:|---:|---:|---:|")
     for r in results.get("thermostat", []):
         lines.append(f"| {r['beta']:.2f} | {r['C_anchored']:.5f} | {r['C_signed']:.5f} | "
-                     f"{r['rho']:.4f} | {r['theory_beta_2_minus_beta']:.5f} |")
+                     f"{r['rho']:.4f} | {r['theory_anchored']:.5f} |")
+    lines.append("\nThe benchmark `C` is the trapezoidal integral over `[t-tau, t]` "
+                 "(length `tau`), so the Gaussian theory carries a factor `tau`, "
+                 "not `tau+1`.  The Lean discrete sum over `Finset.Icc (t-tau) t` "
+                 "has `tau+1` points; the extra endpoint is why the literal integer "
+                 "sum fits exponent `2.6786` until endpoint-corrected.")
+    lines.append("The theory column is `tau*c*beta*(2-beta)` on `0 <= beta <= 1`, "
+                 "`tau*c*(3-2*beta)` on `1 < beta < 1.5`, and `0` beyond (the "
+                 "anchored work is clamped at zero).")
     lines.append("\n## Sluggish EMA\n")
     lines.append("| alpha | C_anchored | C_signed | rho |")
     lines.append("|---:|---:|---:|---:|")
@@ -441,17 +511,50 @@ def write_summary(path: Path, results: dict[str, list[dict]]) -> None:
     for r in results.get("sabotage", []):
         lines.append(f"| {r['epsilon']:.1e} | {r['KL_E_B']:.5f} | {r['C_anchored']:.5f} | {r['C_signed']:.5f} |")
     lines.append("\n## Sabotage reset (moving ring, nonzero ceiling)\n")
-    lines.append("| epsilon | C_anchored | C_optimal | ratio | C_signed |")
-    lines.append("|---:|---:|---:|---:|---:|")
+    lines.append("| epsilon | C_anchored | C_optimal | ratio | C_signed | sabotage steps positive |")
+    lines.append("|---:|---:|---:|---:|---:|---:|")
     for r in results.get("sabotage_moving", []):
         lines.append(f"| {r['epsilon']:.1e} | {r['C_anchored']:.5f} | {r['C_optimal']:.5f} | "
-                     f"{r['ratio_to_optimal']:.4f} | {r['C_signed']:.5f} |")
+                     f"{r['ratio_to_optimal']:.4f} | {r['C_signed']:.5f} | "
+                     f"{r['frac_positive_sabotage']:.2%} |")
+    if results.get("sabotage_moving"):
+        r03 = next((r for r in results["sabotage_moving"]
+                    if abs(r["epsilon"] - 0.3) < 1e-12), None)
+        if r03 is not None:
+            lines.append(f"\nAt `epsilon=0.3`, {r03['frac_positive_sabotage']:.2%} of "
+                         f"sabotage steps have `KL(E_s || B) < KL(E_s || E_{{s-tau}})` "
+                         f"and score mean work `{r03['mean_work_sabotage']:.5f}` "
+                         f"(mean after `{r03['mean_after_sabotage']:.4f}` vs ceiling "
+                         f"`{r03['mean_ceiling_sabotage']:.4f}`).  That is the entire "
+                         "`0.5031` vs `0.4979` excess.  It is not a window-alignment "
+                         "or parity effect: the sabotage block parity is identical at "
+                         "every `epsilon`.")
     lines.append("\n## i.i.d. noise\n")
     lines.append("| tau | C_anchored | C_signed | ceiling | iid floor |")
     lines.append("|---:|---:|---:|---:|---:|")
     for r in results.get("iid", []):
         lines.append(f"| {r['tau']} | {r['C_anchored']:.5f} | {r['C_signed']:.5f} | "
                      f"{r['ceiling_mean']:.5f} | {r['iid_error_floor']:.5f} |")
+    lines.append("\nThe `ceiling` column is the numerically exact discretised KL.  "
+                 "The closed-form von Mises expression is "
+                 "`kappa * (I1(kappa)/I0(kappa)) * (1 - cos(v*tau))`; with "
+                 "`I1(8)/I0(8) ~= 0.9355`, `tau=6` gives `1.857` nats, not the "
+                 "cruder `kappa*(1-cos)` value `2.0`.")
+    lines.append("\n## Blind oscillator (uniform / garbage alternation)\n")
+    lines.append("| tau | C_anchored | ceiling | KL(E||U) | U-block positive |")
+    lines.append("|---:|---:|---:|---:|---:|")
+    for r in results.get("blind", []):
+        lines.append(f"| {r['tau']} | {r['C_anchored']:.5f} | {r['ceiling_mean']:.5f} | "
+                     f"{r['KL_E_U']:.5f} | {r['frac_positive_U']:.1%} |")
+    lines.append("\nThis is a deterministic agent with zero sensory input: it alternates "
+                 "between the uniform prior `U` and a garbage spike every `tau` steps.  "
+                 "On `U`-blocks the delayed model is the spike, so `before` is huge and "
+                 "the `min` is the one-lag ceiling; the step scores "
+                 "`KL(E_s || E_{s-tau}) - KL(E_s || U)` whenever that is positive.  "
+                 "On this ring `KL(E_s || U) ~= 1.424`, so scoring begins at `tau=6`, "
+                 "earlier than the random-Dirichlet crossing (between `tau=6` and `7`).  "
+                 "A third baseline `KL(E_s || U)` (or the stationary marginal) is needed "
+                 "to block this blind oscillator.")
     lines.append("\n## Divergence swap\n")
     lines.append("| D | p | local tau slope | R2 | thermostat C |")
     lines.append("|---|---:|---:|---:|---:|")
@@ -501,6 +604,7 @@ def main() -> None:
         "sabotage": run_sabotage(args, outdir),
         "sabotage_moving": run_sabotage_moving(args, outdir),
         "iid": run_iid(args, outdir),
+        "blind": run_blind(args, outdir),
         "divergence": run_divergence(args, outdir),
     }
     plot_thermostat(results["thermostat"], outdir)

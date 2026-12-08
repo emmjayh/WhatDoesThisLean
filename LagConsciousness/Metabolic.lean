@@ -14,8 +14,12 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # The metabolic trade-off: why not evolve zero lag?
 
-The cubic scaling law says that the instantaneous reconciliation power required
-by a lagged tracker in a moving world is at least
+The cubic scaling law lower-bounds the window-integrated reconciliation work by
+
+`W_rec(τ) = (1/2) k v² τ³`.
+
+Dividing by the window duration `τ` gives the time-averaged reconciliation power
+required by a lagged tracker in a moving world:
 
 `P_rec(τ) = (1/2) k v² τ²`.
 
@@ -47,7 +51,8 @@ namespace LagConsciousness
 noncomputable def metabolicHardwarePower (γ β τ : ℝ) : ℝ :=
   γ * τ ^ (-β)
 
-/-- Instantaneous reconciliation power lower bound from the cubic law. -/
+/-- Time-averaged reconciliation power lower bound: window work
+`(1/2) k v² τ³` divided by the window duration `τ`. -/
 noncomputable def metabolicReconciliationPower (k v τ : ℝ) : ℝ :=
   (1 / 2 : ℝ) * k * v ^ 2 * τ ^ 2
 
