@@ -1,0 +1,21 @@
+Ratchet check: pointwise vs window-signed active work
+  n=40 kappa=8 v=0.12 T=2000 k=1 tau_agent=10
+  seeds=[20261207, 20261208, 20261209, 20261210, 20261211]
+
+5-agent aggregate (mean +/- sd across seeds, second half of trajectory)
+agent                           C_point         C_signed             cost        eta   eta_signed
+optimal_tracker        52.47842+/-0.00000 52.47842+/-0.00000  4.77077+/-0.00000  1.00000    1.00000
+zero_lag_oracle         0.00000+/-0.00000  0.00000+/-0.00000  0.00000+/-0.00000  0.00000    0.00000
+frozen_rock             0.00000+/-0.00000  0.00000+/-0.00000  0.00000+/-0.00000  0.00000    0.00000
+non_improving_noise     0.00000+/-0.00000  0.00000+/-0.00000  1.02101+/-0.00768  0.00000   -0.40032
+iid_noise               2.63717+/-0.07649  0.80776+/-0.07432  0.98751+/-0.00565  0.24334    0.00263
+
+Scaling check (endpoint-corrected windows):
+  optimal_tracker    tau-slope point=2.9782 (R2=1.0000), signed=2.9782 (R2=1.0000), per-step signed=1.9782, signed-window std slope=1.6332 (R2=0.5290)
+  optimal_tracker    v-slope  point=1.9951 (R2=1.0000), signed=1.9951 (R2=1.0000)
+  iid_noise          tau-slope point=0.9923 (R2=0.9998), signed=0.8266 (R2=0.9744), per-step signed=0.9567, signed-window std slope=0.8381 (R2=0.9781)
+    iid signed-window at tau=10: mean=-0.10009 +/- 0.09353, std=1.86305
+  iid_noise          v-slope  point=-0.0058 (R2=0.1751), signed=0.0026 (R2=0.0063)
+
+Wrote D:\Lean\lag_consciousness\simulation\ratchet_results.csv
+Wrote D:\Lean\lag_consciousness\simulation\ratchet_scaling.csv

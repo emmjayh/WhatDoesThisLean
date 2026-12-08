@@ -1,0 +1,24 @@
+Two-agent simulation
+  n=40 kappa=8 v0=0.12 T=800 k=1
+
+Shared environment (tau_A=2):
+  tau_B= 2: best C_B ratio=0.000 at (aA=0.5,aB=0.4); worst C_A ratio=1.000 at (aA=0.0,aB=0.0)
+  tau_B= 6: best C_B ratio=0.000 at (aA=0.5,aB=0.5); worst C_A ratio=1.000 at (aA=0.0,aB=0.0)
+  tau_B=12: best C_B ratio=0.000 at (aA=0.5,aB=0.5); worst C_A ratio=1.000 at (aA=0.0,aB=0.0)
+  tau_B=20: best C_B ratio=0.000 at (aA=0.1,aB=0.1); worst C_A ratio=1.074 at (aA=0.0,aB=0.5)
+
+Mutual echo chamber:
+  tauA tauB period  sum sum+1 sum+2   C_A      C_B    collapse
+     2    2      6    4     5     6   9.6635   9.6690   True
+     2    4      8    6     7     8   6.1872  18.5002   True
+     2    6     10    8     9    10   4.1516  18.8938   True
+     2    8     12   10    11    12   2.8644  17.6729   True
+     2   12     16   14    15    16   1.4603  14.5284   True
+     4    4     10    8     9    10  22.4400  22.4400   True
+     4    8     14   12    13    14  11.5787  28.7802   True
+     6    6     14   12    13    14  34.8178  34.8835   True
+     6   10     18   16    17    18  19.6432  37.4468   True
+     8   12     22   20    21    22  27.7898  45.2996   True
+    12   12     26   24    25    26  67.3011  67.0620   True
+
+Wrote multi_agent_results.csv and multi_agent_echo.csv

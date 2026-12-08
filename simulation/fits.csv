@@ -1,0 +1,4 @@
+fit,slope,intercept,r2,n_points,range,note
+C_tau_literal,2.67859643954,-2.26269378068,0.999736204959,6,tau=1..6,literal discrete sum (tau+1 endpoints)
+C_tau_endpoint_corrected,2.97816395191,-2.91550045866,0.999987000874,6,tau=1..6,trapezoidal continuous-window analogue
+C_v_squared,1.99482646158,7.65067352378,0.999997604396,19,v=0.005..0.054,"tau=8, coherent drift regime"

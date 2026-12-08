@@ -1,0 +1,114 @@
+import LagConsciousness
+
+/-!
+# Axiom audit
+
+Run with:
+
+`lake env lean scripts/AxiomCheck.lean`
+
+Every headline theorem should depend only on Lean/Mathlib's standard axioms
+(`propext`, `Classical.choice`, `Quot.sound`).  No `sorryAx`, no custom axioms.
+-/
+
+#print axioms LagConsciousness.rawDivergence_nonneg
+#print axioms LagConsciousness.zero_lag_collapse
+#print axioms LagConsciousness.static_world_vanishes
+#print axioms LagConsciousness.mismatch_implies_positive
+#print axioms LagConsciousness.causal_drift_implies_positive
+
+#print axioms LagConsciousness.activeConsciousness_nonneg
+#print axioms LagConsciousness.rock_has_zero_consciousness
+#print axioms LagConsciousness.thrashing_has_zero_consciousness
+#print axioms LagConsciousness.zero_lag_active_collapse
+#print axioms LagConsciousness.static_world_active_vanishes
+#print axioms LagConsciousness.active_tracker_positive
+
+#print axioms LagConsciousness.pollard_bound
+#print axioms LagConsciousness.etvDist_sq_le_two_klDiv
+#print axioms LagConsciousness.tvDist_sq_le_two_klDiv
+#print axioms LagConsciousness.drift_velocity_lower_bound
+
+#print axioms LagConsciousness.continuousActiveConsciousness_nonneg
+#print axioms LagConsciousness.continuous_rock_has_zero_consciousness
+#print axioms LagConsciousness.continuous_thrashing_has_zero_consciousness
+#print axioms LagConsciousness.continuous_zero_lag_active_collapse
+#print axioms LagConsciousness.continuous_static_world_active_vanishes
+#print axioms LagConsciousness.continuous_cubic_scaling
+
+#print axioms LagConsciousness.signed_rock_has_zero_consciousness
+#print axioms LagConsciousness.signed_zero_lag_collapse
+#print axioms LagConsciousness.signed_thrashing_nonpos
+#print axioms LagConsciousness.signed_optimal_tracker_eq_active
+
+#print axioms LagConsciousness.zenoStep_isProbabilityMeasure
+#print axioms LagConsciousness.zeno_alpha_zero
+#print axioms LagConsciousness.zeno_alpha_one_freeze
+#print axioms LagConsciousness.zeno_alpha_one_zero_lag
+#print axioms LagConsciousness.zeno_alpha_one_periodic
+#print axioms LagConsciousness.zeno_alpha_one_echo_positive
+#print axioms LagConsciousness.zeno_etvDist_step_bound
+#print axioms LagConsciousness.zeno_zero_lag_suppression
+#print axioms LagConsciousness.coupled_rock_still_zero
+
+#print axioms LagConsciousness.metabolicOptimalLag_pos
+#print axioms LagConsciousness.metabolic_optimal_lag_isMin
+#print axioms LagConsciousness.metabolic_total_power_positive
+#print axioms LagConsciousness.metabolic_consciousness_positive
+#print axioms LagConsciousness.metabolic_optimal_lag_forces_positive_consciousness
+#print axioms LagConsciousness.metabolic_tradeoff_forces_positive_consciousness
+
+#print axioms LagConsciousness.predictive_id_eq_active
+#print axioms LagConsciousness.continuous_predictive_id_eq_active
+#print axioms LagConsciousness.autopilot_has_zero_consciousness
+#print axioms LagConsciousness.continuous_autopilot_has_zero_consciousness
+#print axioms LagConsciousness.predictive_rock_has_zero_consciousness
+#print axioms LagConsciousness.continuous_predictive_rock_has_zero_consciousness
+#print axioms LagConsciousness.continuous_predictive_diffusion_floor
+
+#print axioms LagConsciousness.perfect_delayed_prediction_has_zero_consciousness
+#print axioms LagConsciousness.sabotage_reset_reaches_any_bound
+
+#print axioms LagConsciousness.etvDist_convex_combination_three
+#print axioms LagConsciousness.etvDist_three_smul_add_self
+#print axioms LagConsciousness.twoAgentZenoStep_isProbabilityMeasure
+#print axioms LagConsciousness.twoAgentZenoStep_alphaB_zero
+#print axioms LagConsciousness.twoAgentZenoStep_both_zero
+#print axioms LagConsciousness.twoAgent_zeno_etvDist_step_bound
+#print axioms LagConsciousness.twoAgent_fast_anchor_bound
+#print axioms LagConsciousness.twoAgent_both_zero_lag_suppression
+#print axioms LagConsciousness.twoAgent_coupled_rock_still_zero
+#print axioms LagConsciousness.mutual_echo_common_init_freeze
+#print axioms LagConsciousness.mutual_echo_period
+#print axioms LagConsciousness.mutual_echo_sustains_consciousness
+#print axioms LagConsciousness.mutual_echo_sustains_consciousness_B
+
+#print axioms LagConsciousness.v2ActiveConsciousness_nonneg
+#print axioms LagConsciousness.v2Work_le_cap
+#print axioms LagConsciousness.v2ActiveConsciousness_le_cap
+#print axioms LagConsciousness.v2_sabotage_cannot_reach_any_bound
+#print axioms LagConsciousness.v2_sabotage_step_zero
+#print axioms LagConsciousness.v2_rock_has_zero_consciousness
+#print axioms LagConsciousness.v2_zero_lag_collapse
+#print axioms LagConsciousness.v2_static_world_vanishes
+#print axioms LagConsciousness.v2_tracker_positive
+
+#print axioms LagConsciousness.anchoredWork_le_divergenceReduction
+#print axioms LagConsciousness.anchoredConsciousness_le_active
+#print axioms LagConsciousness.anchored_eq_active_of_optimal
+#print axioms LagConsciousness.continuous_anchored_eq_active_of_optimal
+#print axioms LagConsciousness.anchored_rock_zero
+#print axioms LagConsciousness.anchored_thrashing_zero
+#print axioms LagConsciousness.anchored_zero_lag_zero
+#print axioms LagConsciousness.anchored_static_world_zero
+#print axioms LagConsciousness.anchored_le_optimal_ceiling
+#print axioms LagConsciousness.continuous_anchored_le_optimal_ceiling
+#print axioms LagConsciousness.delayed_thermostat_zero_anchored
+#print axioms LagConsciousness.anchored_monotone_in_accuracy
+#print axioms LagConsciousness.captureRatio_le_one
+#print axioms LagConsciousness.predictiveAnchored_id
+#print axioms LagConsciousness.predictiveAnchored_autopilot_zero
+#print axioms LagConsciousness.predictiveAnchored_le_ceiling
+#print axioms LagConsciousness.continuous_predictiveAnchored_diffusion_floor
+#print axioms LagConsciousness.signedAnchored_thermostat_nonpos
+#print axioms LagConsciousness.signedAnchored_optimal_eq

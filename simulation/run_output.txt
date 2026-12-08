@@ -1,0 +1,54 @@
+Lag-as-Consciousness numerical simulation
+  n=40  kappa=8  v=0.12 rad/step  T=400  k=1
+  seed=20261207  env_noise=0 rad  outdir=D:\Lean\lag_consciousness\simulation
+
+Lag sweep (optimal tracker):
+  tau   C_disc      C_cont      local_slope_disc  local_slope_cont
+    1      0.10761     0.05380      2.580             2.995
+    2      0.64334     0.42889      2.652             2.989
+    3      1.91845     1.43884      2.725             2.977
+    4      4.22745     3.38196      2.759             2.960
+    5      7.84091     6.53409      2.771             2.938
+    6     12.99873    11.14176      2.768             2.911
+    7     19.90404    17.41603      2.754             2.879
+    8     28.71787    25.52699      2.731             2.842
+    9     39.55460    35.59914      2.700             2.800
+   10     52.47842    47.70765      2.661             2.752
+   11     67.50077    61.87570      2.616             2.699
+   12     84.57890    78.07283      2.563             2.640
+   13    103.61552    96.21441      2.504             2.575
+   14    124.45965   116.16234      2.437             2.504
+   15    146.90854   137.72675      2.364             2.426
+   16    170.71073   160.66893      2.283             2.342
+   17    195.57024   184.70523      2.195             2.251
+   18    221.15165   209.51209      2.099             2.152
+   19    247.08617   234.73187      1.995             2.045
+   20    272.97854   259.97956      1.943             1.992
+
+  Fit range: tau = 1..6 (v*tau <= 0.72 rad)
+  tau^3 exponent, literal discrete sum : 2.6786  (R^2 = 0.9997)
+  tau^3 exponent, endpoint-corrected   : 2.9782  (R^2 = 1.0000)
+  fitted amplitude A in C_cont = A*tau^3: 0.05290  vs k*kappa*v^2/2 = 0.05760  (ratio 0.918)
+  breakdown tau (literal local slope < 2.5): 14   (corrected: 15)
+  max relative error vs analytic von Mises KL: 6.476%
+
+Drift-speed sweep (tau=8):
+  v^2 exponent: 1.9948 (R^2 = 1.0000, v <= 0.054)
+  fitted amplitude B in C = B*v^2: 2147.19776
+
+Agent means (t >= 20):
+  agent                 tau   mean raw gap   mean active work   mean C_disc
+  optimal_tracker       10        4.77077           4.77077       52.47842
+  zero_lag_oracle        0        0.00000           0.00000        0.00000
+  frozen_rock           10        7.71944           0.00000        0.00000
+  noise_generator       10        1.94913           0.00000        0.00000
+  iid_noise_diagnostic  10        2.02461           0.24721        2.71278   (hthrash fails)
+
+Output files:
+  D:\Lean\lag_consciousness\simulation\results.csv
+  D:\Lean\lag_consciousness\simulation\fits.csv
+  D:\Lean\lag_consciousness\simulation\plots\C_vs_tau.png
+  D:\Lean\lag_consciousness\simulation\plots\C_vs_v.png
+  D:\Lean\lag_consciousness\simulation\plots\agents.png
+
+Done.
